@@ -17,19 +17,27 @@ if (app.Environment.IsDevelopment())
 
 app.MapGet("/", () => Results.Ok(new
 {
-	message = "FHIR Organization CRUD + Bundle dispatcher sample is running.",
-	docs = "/swagger",
-	fhirResources = new[] { "/fhir/Organization", "/fhir/bundle" }
+	message = "FHIR sample: Organization is non-patient-centric, Immunization is patient-centric.",
+	docs = "/swagger"
 }));
 
 app.MapFhirCrudEndpoints<Organization>(options =>
 {
-	options.RoutePrefix = "/fhir";
+	options.RoutePrefix = "/v1/fhir";
+	options.MapPatientCentricRoutes = false;
+	options.MapNonPatientCentricRoutes = true;
 });
 
-app.MapFhirBundle(cfg =>
+app.MapFhirCrudEndpoints<Immunization>(options =>
 {
-	cfg.Route = "/fhir/bundle";
+	options.RoutePrefix = "/v1/fhir";
+	options.MapPatientCentricRoutes = true;
+	options.MapNonPatientCentricRoutes = false;
+});
+
+app.MapFhirBundle("bundle", cfg =>
+{
+	cfg.RoutePrefix = "/v1/fhir/bundle";
 	cfg.AddResource<Organization>((item, _, _) =>
 	{
 		Console.WriteLine($"Organization received from bundle: {item.Id ?? "(no-id)"} - {item.Name}");

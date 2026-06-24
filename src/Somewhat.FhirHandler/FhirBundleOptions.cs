@@ -7,7 +7,7 @@ public sealed class FhirBundleOptions
 {
     private readonly Dictionary<string, List<Func<Resource, IServiceProvider, CancellationToken, Task>>> _handlers = new(StringComparer.OrdinalIgnoreCase);
 
-    public string Route { get; set; } = "/fhir/bundle";
+    public string RoutePrefix { get; set; } = "/fhir/bundle";
 
     public FhirBundleOptions AddResource<TResource>(Action<TResource> handler)
         where TResource : Resource

@@ -218,7 +218,7 @@ public sealed class FhirBundleEndpointTests
             builder.WebHost.UseTestServer();
 
             var app = builder.Build();
-            app.MapFhirBundle(configure);
+            app.MapFhirBundle("bundle", configure);
             await app.StartAsync();
 
             return new TestHarness

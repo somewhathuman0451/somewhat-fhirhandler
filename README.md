@@ -39,6 +39,8 @@ var app = builder.Build();
 app.MapFhirCrudEndpoints(options =>
 {
     options.RoutePrefix = "/fhir";
+    options.MapPatientCentricRoutes = true;
+    options.MapNonPatientCentricRoutes = true;
 });
 
 app.Run();
@@ -60,7 +62,16 @@ var app = builder.Build();
 
 app.MapFhirCrudEndpoints<Organization>(options =>
 {
-  options.RoutePrefix = "/fhir";
+    options.RoutePrefix = "/fhir";
+    options.MapPatientCentricRoutes = false;
+    options.MapNonPatientCentricRoutes = true;
+});
+
+app.MapFhirCrudEndpoints<Immunization>(options =>
+{
+    options.RoutePrefix = "/fhir";
+    options.MapPatientCentricRoutes = true;
+    options.MapNonPatientCentricRoutes = false;
 });
 
 app.Run();
@@ -69,10 +80,15 @@ app.Run();
 This exposes only:
 
 - `GET /fhir/Organization`
-- `GET /fhir/Organization/{id}`
+- `GET /fhir/Organization/{resourceId}`
 - `POST /fhir/Organization`
-- `PUT /fhir/Organization/{id}`
-- `DELETE /fhir/Organization/{id}`
+- `PUT /fhir/Organization/{resourceId}`
+- `DELETE /fhir/Organization/{resourceId}`
+- `GET /fhir/patient/{patientId}/Immunization`
+- `GET /fhir/patient/{patientId}/Immunization/{resourceId}`
+- `POST /fhir/patient/{patientId}/Immunization`
+- `PUT /fhir/patient/{patientId}/Immunization/{resourceId}`
+- `DELETE /fhir/patient/{patientId}/Immunization/{resourceId}`
 
 ### Option 3: Bundle Dispatching by Entry Resource Type
 
@@ -101,16 +117,21 @@ and returns a dispatch summary (`total`, `processed`, `skipped`, and unhandled r
 
 ## Exposed Endpoints
 
-- `GET /fhir/{resourceType}`: List resources by type.
-- `GET /fhir/{resourceType}/{id}`: Get one resource by type/id.
-- `POST /fhir/{resourceType}`: Create resource.
-- `PUT /fhir/{resourceType}/{id}`: Upsert resource.
-- `DELETE /fhir/{resourceType}/{id}`: Delete resource.
+- `GET /fhir/patient/{patientId}/{resourceTypeName}`: List resources for a patient by type.
+- `GET /fhir/patient/{patientId}/{resourceTypeName}/{resourceId}`: Get one patient resource by type/id.
+- `POST /fhir/patient/{patientId}/{resourceTypeName}`: Create resource for a patient.
+- `PUT /fhir/patient/{patientId}/{resourceTypeName}/{resourceId}`: Upsert patient resource.
+- `DELETE /fhir/patient/{patientId}/{resourceTypeName}/{resourceId}`: Delete patient resource.
+- `GET /fhir/{resourceTypeName}`: List non-patient-centric resources by type.
+- `GET /fhir/{resourceTypeName}/{resourceId}`: Get one non-patient-centric resource by type/id.
+- `POST /fhir/{resourceTypeName}`: Create non-patient-centric resource.
+- `PUT /fhir/{resourceTypeName}/{resourceId}`: Upsert non-patient-centric resource.
+- `DELETE /fhir/{resourceTypeName}/{resourceId}`: Delete non-patient-centric resource.
 
 ## Example Request
 
 ```http
-POST /fhir/Patient
+POST /fhir/patient/patient-123/Patient
 Content-Type: application/fhir+json
 
 {
@@ -126,8 +147,10 @@ Content-Type: application/fhir+json
 
 ## Notes
 
-- Route `resourceType` must match payload `resourceType` for create/update requests.
+- Route `resourceTypeName` must match payload `resourceType` for create/update requests.
 - Generic route mapping (`MapFhirCrudEndpoints<TResource>`) binds to the exact FHIR type from `TResource`.
+- Use `FhirCrudApiOptions.MapPatientCentricRoutes` and `FhirCrudApiOptions.MapNonPatientCentricRoutes` to enable either or both route sets.
+- `IFhirResourceStore` receives `patientId` on each CRUD operation so backends can partition data by patient/container.
 - Bundle mapping (`MapFhirBundle`) dispatches bundle entry resources to handlers registered via `AddResource<TResource>(...)`.
 - The in-memory store is not persistent and is intended for development/testing.
 - For production, implement `IFhirResourceStore` backed by your FHIR server or datastore.
